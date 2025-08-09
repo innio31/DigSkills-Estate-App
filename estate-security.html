@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Guard View</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- QR Code Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .nav-link-active { background-color: #e0f2fe; color: #1d4ed8; }
+        .nav-link-active svg { color: #1d4ed8; }
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.5); z-index: 100;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background-color: white; padding: 2rem; border-radius: 0.75rem;
+            max-width: 48rem; width: 90%; max-height: 90vh; overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <!-- Login Page -->
+    <div id="login-page" class="flex items-center justify-center min-h-screen w-full">
+        <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
+            <div class="text-center mb-6">
+                <h1 class="text-3xl font-bold text-gray-900">
+                    Dig<span class="text-blue-600">Skills</span>
+                </h1>
+                <p class="mt-2 text-gray-600">Security Guard Login</p>
+            </div>
+            <p id="login-error" class="bg-red-100 text-red-700 p-3 rounded-lg mb-4 hidden"></p>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="login-email" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="login-password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required />
+                </div>
+                <button type="submit" id="login-button" class="w-full bg-blue-600 text-white font-bold py-2 rounded-lg hover:bg-blue-700 transition-colors">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard Content Wrapper -->
+    <div id="dashboard-wrapper" class="flex min-h-screen w-full hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="bg-white text-gray-800 w-64 md:w-72 lg:w-80 space-y-6 py-7 px-2 absolute inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition duration-200 ease-in-out z-50 shadow-lg">
+            <a href="#" class="text-2xl font-bold text-gray-900 flex items-center justify-center">
+                Dig<span class="text-blue-600">Skills</span>
+            </a>
+            <nav class="mt-8">
+                <a href="#scan-resident" class="nav-link block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-100 flex items-center space-x-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
+                    <span>Scan Resident ID</span>
+                </a>
+                <a href="#validate-visitor" class="nav-link block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-100 flex items-center space-x-2 mt-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0h4m-4 0h4m-4 0h4m-4 0h4m-4 0h4" /></svg>
+                    <span>Validate Visitor Code</span>
+                </a>
+                <a href="#manual-checkin" class="nav-link block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-100 flex items-center space-x-2 mt-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.146" /></svg>
+                    <span>Manual Check-in</span>
+                </a>
+            </nav>
+            <div class="mt-auto px-4 py-2 border-t border-gray-200">
+                <button id="logout-button" class="w-full bg-red-500 text-white font-bold py-2 rounded-lg hover:bg-red-600 transition-colors">
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <header class="bg-white shadow-sm flex items-center justify-between p-4 md:hidden z-40">
+                <button id="sidebar-toggle" class="text-gray-500 hover:text-gray-600 focus:outline-none">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path></svg>
+                </button>
+                <h2 class="text-xl font-bold text-gray-900">Security Dashboard</h2>
+                <div class="w-6 h-6"></div>
+            </header>
+
+            <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-6 md:p-10">
+                <div id="loading-screen" class="absolute inset-0 flex items-center justify-center bg-gray-100 bg-opacity-75 z-50 transition-opacity duration-300 ease-in-out">
+                    <div class="flex flex-col items-center">
+                        <svg class="animate-spin h-10 w-10 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p class="mt-4 text-gray-600">Loading dashboard...</p>
+                    </div>
+                </div>
+
+                <div id="content-container" class="space-y-8">
+                    <!-- Scan Resident ID -->
+                    <section id="scan-resident" class="content-section">
+                        <h1 class="text-3xl font-bold text-gray-800 mb-6">Scan Resident ID</h1>
+                        <div class="bg-white rounded-xl shadow p-6 max-w-md mx-auto text-center">
+                            <p id="qr-status" class="p-3 rounded-lg mb-4 text-sm"></p>
+                            <div id="reader" class="w-full h-64 border-2 border-dashed border-gray-300 rounded-lg overflow-hidden flex items-center justify-center">
+                                <p class="text-gray-500">Scanning...</p>
+                            </div>
+                            <div id="resident-info" class="mt-4 text-left p-4 bg-gray-50 rounded-lg hidden">
+                                <h3 class="text-xl font-bold text-gray-800">Resident Verified</h3>
+                                <p class="mt-2 text-gray-700"><strong>Name:</strong> <span id="resident-name"></span></p>
+                                <p class="text-gray-700"><strong>House:</strong> <span id="resident-house"></span></p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Validate Visitor Code -->
+                    <section id="validate-visitor" class="content-section hidden">
+                        <h1 class="text-3xl font-bold text-gray-800 mb-6">Validate Visitor Code</h1>
+                        <div class="bg-white rounded-xl shadow p-6 max-w-md mx-auto">
+                            <p id="visitor-status" class="p-3 rounded-lg mb-4 text-sm"></p>
+                            <form id="validate-visitor-form" class="space-y-4">
+                                <div>
+                                    <label for="visitorCode" class="block text-sm font-medium text-gray-700">Enter Visitor Code</label>
+                                    <input type="text" id="visitorCode" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 uppercase" required />
+                                </div>
+                                <button type="submit" id="validate-button" class="w-full bg-blue-600 text-white font-bold py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                                    Validate Code
+                                </button>
+                            </form>
+                            <div id="visitor-details" class="mt-4 text-left p-4 bg-gray-50 rounded-lg hidden">
+                                <h3 class="text-xl font-bold text-gray-800">Visitor Cleared</h3>
+                                <p class="mt-2 text-gray-700"><strong>Resident:</strong> <span id="visitor-resident-name"></span></p>
+                                <p class="text-gray-700"><strong>House:</strong> <span id="visitor-house-address"></span></p>
+                                <button id="check-in-visitor-button" class="mt-4 w-full bg-green-600 text-white font-bold py-2 rounded-lg hover:bg-green-700 transition-colors">
+                                    Check-in Visitor
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Manual Check-in/out -->
+                    <section id="manual-checkin" class="content-section hidden">
+                        <h1 class="text-3xl font-bold text-gray-800 mb-6">Manual Resident Check-in/out</h1>
+                        <div class="bg-white rounded-xl shadow p-6 max-w-lg mx-auto">
+                            <p id="manual-status" class="p-3 rounded-lg mb-4 text-sm"></p>
+                            <form id="manual-checkin-form" class="space-y-4">
+                                <div>
+                                    <label for="residentSearch" class="block text-sm font-medium text-gray-700">Search for Resident</label>
+                                    <input type="text" id="residentSearch" placeholder="Enter name or email" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required />
+                                </div>
+                                <div id="search-results" class="space-y-2 mt-4">
+                                    <!-- Search results will be inserted here -->
+                                </div>
+                                <div id="manual-checkin-actions" class="hidden">
+                                    <p class="text-sm text-gray-600 mt-4">Selected Resident: <span id="selected-resident-info"></span></p>
+                                    <div class="flex space-x-2 mt-2">
+                                        <button type="button" id="manual-checkin-button" class="flex-1 bg-green-600 text-white font-bold py-2 rounded-lg hover:bg-green-700 transition-colors">Check-in</button>
+                                        <button type="button" id="manual-checkout-button" class="flex-1 bg-red-600 text-white font-bold py-2 rounded-lg hover:bg-red-700 transition-colors">Check-out</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Mobile sidebar toggle -->
+    <div id="overlay" class="fixed inset-0 bg-gray-900 bg-opacity-50 z-40 hidden md:hidden"></div>
+
+    <script type="module">
+        // ====================================================================
+        // Firebase Configuration & Initialization
+        // ====================================================================
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, query, where, onSnapshot, doc, getDoc, setDoc, addDoc, updateDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // IMPORTANT: Paste your Firebase config object here.
+        const firebaseConfig = {
+          apiKey: "AIzaSyAI7vUwO3B36biuw5BzpiYaa3lafqVGsK0",
+            authDomain: "digskills-estate-app.firebaseapp.com",
+              projectId: "digskills-estate-app",
+                storageBucket: "digskills-estate-app.firebasestorage.app",
+                  messagingSenderId: "154722128946",
+                    appId: "1:154722128946:web:07973f09ba2a9907c8d82b",
+                      measurementId: "G-646V2WTPEP"
+                      };
+        
+        let app, db, auth;
+        let securityUid = null;
+        let securityProfile = {};
+        let estateId = null;
+        let allResidents = [];
+        let html5QrCode = null;
+
+        // DOM Elements
+        const loginPage = document.getElementById('login-page');
+        const dashboardWrapper = document.getElementById('dashboard-wrapper');
+        const loginForm = document.getElementById('login-form');
+        const logoutButton = document.getElementById('logout-button');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const overlay = document.getElementById('overlay');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const contentSections = document.querySelectorAll('.content-section');
+        const loadingScreen = document.getElementById('loading-screen');
+        const loginError = document.getElementById('login-error');
+        
+        // Scan Resident
+        const qrStatus = document.getElementById('qr-status');
+        const residentInfo = document.getElementById('resident-info');
+        const residentNameEl = document.getElementById('resident-name');
+        const residentHouseEl = document.getElementById('resident-house');
+
+        // Validate Visitor
+        const validateVisitorForm = document.getElementById('validate-visitor-form');
+        const visitorCodeInput = document.getElementById('visitorCode');
+        const visitorStatus = document.getElementById('visitor-status');
+        const visitorDetails = document.getElementById('visitor-details');
+        const visitorResidentNameEl = document.getElementById('visitor-resident-name');
+        const visitorHouseAddressEl = document.getElementById('visitor-house-address');
+        const checkInVisitorButton = document.getElementById('check-in-visitor-button');
+        let validatedVisitorCode = null;
+
+        // Manual Check-in
+        const manualCheckinForm = document.getElementById('manual-checkin-form');
+        const residentSearchInput = document.getElementById('residentSearch');
+        const searchResultsContainer = document.getElementById('search-results');
+        const manualStatus = document.getElementById('manual-status');
+        const manualCheckinActions = document.getElementById('manual-checkin-actions');
+        const selectedResidentInfo = document.getElementById('selected-resident-info');
+        const manualCheckinButton = document.getElementById('manual-checkin-button');
+        const manualCheckoutButton = document.getElementById('manual-checkout-button');
+        let selectedResident = null;
+
+        function showLoading() {
+            loadingScreen.classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            loadingScreen.classList.add('hidden');
+        }
+
+        async function initFirebase() {
+            try {
+                if (Object.values(firebaseConfig).some(value => value.includes('YOUR_'))) {
+                    console.error("Firebase config is not set. Please update the `firebaseConfig` object with your project's details.");
+                    loginError.textContent = 'Firebase config is not set. Please check the code and update your details.';
+                    loginError.classList.remove('hidden');
+                    return;
+                }
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        securityUid = user.uid;
+                        renderDashboard(user);
+                    } else {
+                        renderLogin();
+                    }
+                });
+            } catch (e) {
+                console.error("Error initializing Firebase:", e);
+                loginError.textContent = 'Error initializing Firebase. Please check your config.';
+                loginError.classList.remove('hidden');
+            }
+        }
+
+        function renderLogin() {
+            loginPage.classList.remove('hidden');
+            dashboardWrapper.classList.add('hidden');
+        }
+
+        async function renderDashboard(user) {
+            loginPage.classList.add('hidden');
+            dashboardWrapper.classList.remove('hidden');
+            showLoading();
+
+            const userDocRef = doc(db, 'users', user.uid);
+            try {
+                const docSnap = await getDoc(userDocRef);
+                if (docSnap.exists() && docSnap.data().estateId && docSnap.data().role === 'security') {
+                    securityProfile = { id: docSnap.id, ...docSnap.data() };
+                    estateId = docSnap.data().estateId;
+                    console.log("Security guard logged in. Estate ID:", estateId);
+                    setupDashboardListeners();
+                } else {
+                    console.error("User is not a security guard or is not linked to an estate.");
+                    loginError.textContent = "Access denied. Only security guards with a valid estateId are allowed.";
+                    loginError.classList.remove('hidden');
+                    await signOut(auth);
+                    hideLoading();
+                }
+            } catch (error) {
+                console.error("Error fetching user data:", error);
+                loginError.textContent = "Error fetching user data. Please ensure your Firestore 'users' collection is set up correctly.";
+                loginError.classList.remove('hidden');
+                await signOut(auth);
+                hideLoading();
+            }
+        }
+        
+        function setupDashboardListeners() {
+            if (!db || !securityUid || !estateId) return;
+
+            // Pre-fetch all residents in the estate for the manual check-in search
+            const residentsQuery = query(collection(db, 'users'), where('estateId', '==', estateId), where('role', '==', 'tenant'));
+            onSnapshot(residentsQuery, (snapshot) => {
+                allResidents = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                hideLoading();
+            });
+        }
+        
+        async function validateResidentQrCode(decodedText) {
+            try {
+                const qrData = JSON.parse(decodedText);
+                if (qrData.tenantId) {
+                    const residentDocRef = doc(db, 'users', qrData.tenantId);
+                    const docSnap = await getDoc(residentDocRef);
+                    
+                    if (docSnap.exists() && docSnap.data().role === 'tenant' && docSnap.data().estateId === estateId) {
+                        const residentData = docSnap.data();
+                        residentNameEl.textContent = residentData.fullName;
+                        residentHouseEl.textContent = residentData.houseAddress;
+                        residentInfo.classList.remove('hidden');
+                        qrStatus.textContent = 'Resident verified successfully.';
+                        qrStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-green-100 text-green-700';
+                        // Stop the scanner after a successful scan
+                        if (html5QrCode && html5QrCode.is scanning) {
+                            html5QrCode.stop().catch(err => console.error("Error stopping scanner:", err));
+                        }
+                    } else {
+                        throw new Error("Invalid resident ID or not from this estate.");
+                    }
+                } else {
+                    throw new Error("Invalid QR code data.");
+                }
+            } catch (error) {
+                console.error("QR Code validation error:", error);
+                qrStatus.textContent = `Verification failed: ${error.message}`;
+                qrStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-red-100 text-red-700';
+                residentInfo.classList.add('hidden');
+            }
+        }
+        
+        async function validateVisitorCode(code) {
+            visitorStatus.classList.add('hidden');
+            visitorDetails.classList.add('hidden');
+            
+            // Search all residents' visitorCodes subcollections
+            for (const resident of allResidents) {
+                const visitorCodesQuery = query(collection(db, 'users', resident.id, 'visitorCodes'), where('code', '==', code.toUpperCase()));
+                const querySnapshot = await getDocs(visitorCodesQuery);
+
+                if (!querySnapshot.empty) {
+                    const visitorCodeDoc = querySnapshot.docs[0].data();
+                    const createdAt = visitorCodeDoc.createdAt.toDate();
+                    const now = new Date();
+                    const expiryTime = new Date(createdAt.getTime() + 60 * 60 * 1000); // 1 hour validity
+
+                    if (now > expiryTime) {
+                        visitorStatus.textContent = 'Code has expired.';
+                        visitorStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-red-100 text-red-700';
+                    } else {
+                        // Found a valid code
+                        visitorResidentNameEl.textContent = resident.fullName;
+                        
+                        const houseDoc = await getDoc(doc(db, 'houses', resident.houseId));
+                        visitorHouseAddressEl.textContent = houseDoc.exists() ? houseDoc.data().address : 'N/A';
+                        
+                        validatedVisitorCode = {
+                            code: code,
+                            tenantId: resident.id,
+                            tenantName: resident.fullName,
+                            houseAddress: visitorHouseAddressEl.textContent,
+                            type: 'visitor'
+                        };
+                        
+                        visitorDetails.classList.remove('hidden');
+                        visitorStatus.textContent = 'Code is valid!';
+                        visitorStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-green-100 text-green-700';
+                        return;
+                    }
+                }
+            }
+
+            // If we get here, no valid code was found.
+            visitorStatus.textContent = 'Invalid or expired code.';
+            visitorStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-red-100 text-red-700';
+            visitorStatus.classList.remove('hidden');
+        }
+        
+        async function logCheckin(person, type) {
+            try {
+                const checkinData = {
+                    personId: person.id,
+                    personName: person.fullName,
+                    houseAddress: person.houseAddress,
+                    type: type, // 'resident' or 'visitor'
+                    action: 'Check-in',
+                    timestamp: new Date(),
+                    securityUid: securityUid
+                };
+                
+                await addDoc(collection(db, 'checkins'), checkinData);
+                return true;
+            } catch (error) {
+                console.error("Error logging check-in:", error);
+                return false;
+            }
+        }
+        
+        async function logCheckout(person) {
+            try {
+                const checkoutData = {
+                    personId: person.id,
+                    personName: person.fullName,
+                    houseAddress: person.houseAddress,
+                    type: 'resident',
+                    action: 'Check-out',
+                    timestamp: new Date(),
+                    securityUid: securityUid
+                };
+                
+                await addDoc(collection(db, 'checkins'), checkoutData);
+                return true;
+            } catch (error) {
+                console.error("Error logging check-out:", error);
+                return false;
+            }
+        }
+
+        // Event Listeners
+        window.onload = function() {
+            initFirebase();
+            document.querySelector('a[href="#scan-resident"]').classList.add('nav-link-active');
+        };
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                loginError.classList.add('hidden');
+            } catch (error) {
+                loginError.textContent = 'Login failed. Please check your credentials.';
+                loginError.classList.remove('hidden');
+                console.error("Login Error:", error);
+            }
+        });
+
+        logoutButton.addEventListener('click', async () => {
+            try {
+                await signOut(auth);
+            } catch (error) {
+                console.error("Logout Error:", error);
+            }
+        });
+
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        });
+
+        overlay.addEventListener('click', () => {
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('hidden');
+        });
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetId = e.currentTarget.getAttribute('href').substring(1);
+                
+                contentSections.forEach(section => {
+                    section.classList.add('hidden');
+                });
+                
+                const targetSection = document.getElementById(targetId);
+                if (targetSection) {
+                    targetSection.classList.remove('hidden');
+                }
+
+                navLinks.forEach(nav => nav.classList.remove('nav-link-active'));
+                e.currentTarget.classList.add('nav-link-active');
+
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+                
+                // Handle QR Code Scanner
+                if (targetId === 'scan-resident') {
+                    qrStatus.textContent = 'Point the camera at a resident\'s QR code.';
+                    qrStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-blue-100 text-blue-700';
+                    residentInfo.classList.add('hidden');
+                    if (!html5QrCode) {
+                        html5QrCode = new Html5Qrcode("reader");
+                    }
+                    if (!html5QrCode.isScanning) {
+                        html5QrCode.start(
+                            { facingMode: "environment" },
+                            { fps: 10, qrbox: { width: 250, height: 250 } },
+                            (decodedText, decodedResult) => {
+                                validateResidentQrCode(decodedText);
+                            },
+                            (errorMessage) => {
+                                // Ignore minor errors, they are normal during scanning
+                            }
+                        ).catch(err => {
+                            console.error("Failed to start QR scanner:", err);
+                            qrStatus.textContent = 'Error starting camera. Please ensure camera access is allowed.';
+                            qrStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-red-100 text-red-700';
+                        });
+                    }
+                } else {
+                    // Stop the scanner when not on the scan page
+                    if (html5QrCode && html5QrCode.isScanning) {
+                        html5QrCode.stop().catch(err => console.error("Error stopping scanner:", err));
+                    }
+                }
+            });
+        });
+
+        // Validate Visitor Form
+        validateVisitorForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const code = visitorCodeInput.value.trim();
+            if (code) {
+                await validateVisitorCode(code);
+            }
+        });
+
+        checkInVisitorButton.addEventListener('click', async () => {
+            if (validatedVisitorCode) {
+                const success = await logCheckin({
+                    id: validatedVisitorCode.tenantId,
+                    fullName: validatedVisitorCode.tenantName,
+                    houseAddress: validatedVisitorCode.houseAddress,
+                }, validatedVisitorCode.type);
+                
+                if (success) {
+                    visitorStatus.textContent = `Visitor checked in successfully for ${validatedVisitorCode.tenantName}.`;
+                    visitorStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-green-100 text-green-700';
+                    visitorDetails.classList.add('hidden');
+                    validatedVisitorCode = null;
+                } else {
+                    visitorStatus.textContent = 'Error checking in visitor. Please try again.';
+                    visitorStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-red-100 text-red-700';
+                }
+                visitorStatus.classList.remove('hidden');
+            }
+        });
+
+        // Manual Check-in/out
+        residentSearchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            searchResultsContainer.innerHTML = '';
+            manualCheckinActions.classList.add('hidden');
+            selectedResident = null;
+            
+            if (searchTerm.length > 2) {
+                const filteredResidents = allResidents.filter(resident => 
+                    resident.fullName.toLowerCase().includes(searchTerm) || 
+                    resident.email.toLowerCase().includes(searchTerm)
+                );
+                
+                if (filteredResidents.length > 0) {
+                    filteredResidents.forEach(resident => {
+                        const resultItem = document.createElement('div');
+                        resultItem.className = 'cursor-pointer p-2 rounded-lg hover:bg-gray-200';
+                        resultItem.textContent = `${resident.fullName} (${resident.email})`;
+                        resultItem.addEventListener('click', () => {
+                            selectedResident = resident;
+                            selectedResidentInfo.textContent = `${resident.fullName} - ${resident.houseAddress}`;
+                            manualCheckinActions.classList.remove('hidden');
+                            searchResultsContainer.innerHTML = '';
+                        });
+                        searchResultsContainer.appendChild(resultItem);
+                    });
+                } else {
+                    searchResultsContainer.innerHTML = '<p class="text-sm text-gray-500">No residents found.</p>';
+                }
+            }
+        });
+        
+        manualCheckinButton.addEventListener('click', async () => {
+            if (selectedResident) {
+                const success = await logCheckin({
+                    id: selectedResident.id,
+                    fullName: selectedResident.fullName,
+                    houseAddress: selectedResident.houseAddress
+                }, 'resident');
+                if (success) {
+                    manualStatus.textContent = `${selectedResident.fullName} checked in successfully.`;
+                    manualStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-green-100 text-green-700';
+                    manualCheckinActions.classList.add('hidden');
+                    residentSearchInput.value = '';
+                } else {
+                    manualStatus.textContent = 'Error checking in. Please try again.';
+                    manualStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-red-100 text-red-700';
+                }
+                manualStatus.classList.remove('hidden');
+            }
+        });
+
+        manualCheckoutButton.addEventListener('click', async () => {
+            if (selectedResident) {
+                const success = await logCheckout({
+                    id: selectedResident.id,
+                    fullName: selectedResident.fullName,
+                    houseAddress: selectedResident.houseAddress
+                });
+                if (success) {
+                    manualStatus.textContent = `${selectedResident.fullName} checked out successfully.`;
+                    manualStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-green-100 text-green-700';
+                    manualCheckinActions.classList.add('hidden');
+                    residentSearchInput.value = '';
+                } else {
+                    manualStatus.textContent = 'Error checking out. Please try again.';
+                    manualStatus.className = 'p-3 rounded-lg mb-4 text-sm bg-red-100 text-red-700';
+                }
+                manualStatus.classList.remove('hidden');
+            }
+        });
+
+    </script>
+</body>
+</html>

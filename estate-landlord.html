@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Landlord Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .nav-link-active { background-color: #e0f2fe; color: #1d4ed8; }
+        .nav-link-active svg { color: #1d4ed8; }
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.5); z-index: 100;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background-color: white; padding: 2rem; border-radius: 0.75rem;
+            max-width: 48rem; width: 90%; max-height: 90vh; overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <!-- Login Page -->
+    <div id="login-page" class="flex items-center justify-center min-h-screen w-full">
+        <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
+            <div class="text-center mb-6">
+                <h1 class="text-3xl font-bold text-gray-900">
+                    Dig<span class="text-blue-600">Skills</span>
+                </h1>
+                <p class="mt-2 text-gray-600">Landlord Login</p>
+            </div>
+            <p id="login-error" class="bg-red-100 text-red-700 p-3 rounded-lg mb-4 hidden"></p>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="login-email" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="login-password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required />
+                </div>
+                <button type="submit" id="login-button" class="w-full bg-blue-600 text-white font-bold py-2 rounded-lg hover:bg-blue-700 transition-colors">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard Content Wrapper -->
+    <div id="dashboard-wrapper" class="flex min-h-screen w-full hidden">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="bg-white text-gray-800 w-64 md:w-72 lg:w-80 space-y-6 py-7 px-2 absolute inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition duration-200 ease-in-out z-50 shadow-lg">
+            <a href="#" class="text-2xl font-bold text-gray-900 flex items-center justify-center">
+                Dig<span class="text-blue-600">Skills</span>
+            </a>
+            <nav class="mt-8">
+                <a href="#overview" class="nav-link block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-100 flex items-center space-x-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                    <span>Dashboard Overview</span>
+                </a>
+                <a href="#properties" class="nav-link block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-100 flex items-center space-x-2 mt-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 13h6m-3 6v-6" /></svg>
+                    <span>My Properties</span>
+                </a>
+                <a href="#profile" class="nav-link block py-2.5 px-4 rounded transition duration-200 hover:bg-gray-100 flex items-center space-x-2 mt-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                    <span>Profile/Settings</span>
+                </a>
+            </nav>
+            <div class="mt-auto px-4 py-2 border-t border-gray-200">
+                <button id="logout-button" class="w-full bg-red-500 text-white font-bold py-2 rounded-lg hover:bg-red-600 transition-colors">
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <header class="bg-white shadow-sm flex items-center justify-between p-4 md:hidden z-40">
+                <button id="sidebar-toggle" class="text-gray-500 hover:text-gray-600 focus:outline-none">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path></svg>
+                </button>
+                <h2 class="text-xl font-bold text-gray-900">Landlord Dashboard</h2>
+                <div class="w-6 h-6"></div>
+            </header>
+
+            <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-6 md:p-10">
+                <div id="loading-screen" class="absolute inset-0 flex items-center justify-center bg-gray-100 bg-opacity-75 z-50 transition-opacity duration-300 ease-in-out">
+                    <div class="flex flex-col items-center">
+                        <svg class="animate-spin h-10 w-10 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p class="mt-4 text-gray-600">Loading dashboard...</p>
+                    </div>
+                </div>
+
+                <div id="content-container" class="space-y-8">
+                    <!-- Dashboard Overview -->
+                    <section id="overview" class="content-section">
+                        <h1 class="text-3xl font-bold text-gray-800 mb-6">Dashboard Overview</h1>
+                        <div id="at-a-glance" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                            <!-- Stat cards will be inserted here by JavaScript -->
+                        </div>
+                        <div id="properties-list" class="bg-white rounded-xl shadow p-6">
+                            <h2 class="text-xl font-bold text-gray-800 mb-4">My Properties</h2>
+                            <div id="properties-table-container">
+                                <!-- Properties table will be inserted here -->
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- My Properties -->
+                    <section id="properties" class="content-section hidden">
+                        <div class="flex justify-between items-center mb-6">
+                            <h1 class="text-3xl font-bold text-gray-800">My Properties</h1>
+                            <button id="add-property-button" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                                <span>Add Property</span>
+                            </button>
+                        </div>
+                        <div id="my-properties-table-container" class="bg-white rounded-xl shadow overflow-hidden">
+                            <!-- My properties table will be inserted here -->
+                        </div>
+                    </section>
+
+                    <!-- Profile/Settings -->
+                    <section id="profile" class="content-section hidden">
+                        <h1 class="text-3xl font-bold text-gray-800 mb-6">Profile/Settings</h1>
+                        <div class="bg-white rounded-xl shadow p-6 max-w-lg">
+                            <p id="profile-message" class="p-3 rounded-lg mb-4 hidden"></p>
+                            <form id="profile-form" class="space-y-4">
+                                <div>
+                                    <label for="profileFullName" class="block text-sm font-medium text-gray-700">Full Name</label>
+                                    <input type="text" id="profileFullName" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required />
+                                </div>
+                                <div>
+                                    <label for="profileEmail" class="block text-sm font-medium text-gray-700">Email</label>
+                                    <input type="email" id="profileEmail" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 bg-gray-100" disabled />
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="submit" id="profile-submit" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">
+                                        Update Profile
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Mobile sidebar toggle -->
+    <div id="overlay" class="fixed inset-0 bg-gray-900 bg-opacity-50 z-40 hidden md:hidden"></div>
+    
+    <!-- Add Property Modal -->
+    <div id="add-property-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6">Add New Property</h3>
+            <p id="modal-message-property" class="p-3 rounded-lg mb-4 hidden"></p>
+            <form id="add-property-form" class="space-y-4">
+                <div>
+                    <label for="propertyAddress" class="block text-sm font-medium text-gray-700">Property Address</label>
+                    <input type="text" id="propertyAddress" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required />
+                </div>
+                <div class="flex justify-end space-x-4 mt-6">
+                    <button type="button" id="close-property-modal" class="bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" id="add-property-submit" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">
+                        Add Property
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Link Tenant Modal -->
+    <div id="link-tenant-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6">Link Tenant to Property</h3>
+            <p id="modal-message-link-tenant" class="p-3 rounded-lg mb-4 hidden"></p>
+            <form id="link-tenant-form" class="space-y-4">
+                <div>
+                    <label for="tenantSelect" class="block text-sm font-medium text-gray-700">Select Tenant</label>
+                    <select id="tenantSelect" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2" required>
+                        <option value="">Select a tenant</option>
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-4 mt-6">
+                    <button type="button" id="close-link-tenant-modal" class="bg-gray-200 text-gray-700 font-bold py-2 px-4 rounded-lg hover:bg-gray-300 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" id="link-tenant-submit" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">
+                        Link Tenant
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script type="module">
+        // ====================================================================
+        // Firebase Configuration & Initialization
+        // ====================================================================
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, query, where, onSnapshot, doc, getDoc, setDoc, addDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // IMPORTANT: Paste your Firebase config object here.
+        // You can find this in your Firebase console under "Project settings".
+        // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+        const firebaseConfig = {
+        apiKey: "AIzaSyAI7vUwO3B36biuw5BzpiYaa3lafqVGsK0",
+        authDomain: "digskills-estate-app.firebaseapp.com",
+        projectId: "digskills-estate-app",
+        storageBucket: "digskills-estate-app.firebasestorage.app",
+        messagingSenderId: "154722128946",
+        appId: "1:154722128946:web:07973f09ba2a9907c8d82b",
+        measurementId: "G-646V2WTPEP"
+     };
+        
+        let app, db, auth;
+        let landlordUid = null;
+        let estateId = null;
+        let userProfile = {};
+        let myProperties = [];
+        let availableTenants = [];
+        let selectedPropertyIdToLinkTenant = null;
+
+        // DOM Elements
+        const loginPage = document.getElementById('login-page');
+        const dashboardWrapper = document.getElementById('dashboard-wrapper');
+        const loginForm = document.getElementById('login-form');
+        const logoutButton = document.getElementById('logout-button');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const overlay = document.getElementById('overlay');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const contentSections = document.querySelectorAll('.content-section');
+        const loadingScreen = document.getElementById('loading-screen');
+        const loginError = document.getElementById('login-error');
+        
+        // Modals
+        const addPropertyModal = document.getElementById('add-property-modal');
+        const addPropertyButton = document.getElementById('add-property-button');
+        const closePropertyModalButton = document.getElementById('close-property-modal');
+        const addPropertyForm = document.getElementById('add-property-form');
+        const modalMessageProperty = document.getElementById('modal-message-property');
+
+        const linkTenantModal = document.getElementById('link-tenant-modal');
+        const closeLinkTenantModalButton = document.getElementById('close-link-tenant-modal');
+        const linkTenantForm = document.getElementById('link-tenant-form');
+        const modalMessageLinkTenant = document.getElementById('modal-message-link-tenant');
+
+        // Profile
+        const profileForm = document.getElementById('profile-form');
+        const profileMessage = document.getElementById('profile-message');
+
+        const statCards = [
+            { id: 'total-properties', title: "Total Properties", icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 13h6m-3 6v-6" /></svg>` },
+            { id: 'occupied-properties', title: "Occupied", icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.031 12.031 0 002 12c0 2.836.84 5.485 2.382 7.749L12 22l7.618-2.251A12.031 12.031 0 0022 12c0-2.836-.84-5.485-2.382-7.749z" /></svg>` },
+            { id: 'vacant-properties', title: "Vacant", icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>` }
+        ];
+
+        function showLoading() {
+            loadingScreen.classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            loadingScreen.classList.add('hidden');
+        }
+
+        async function initFirebase() {
+            try {
+                if (Object.values(firebaseConfig).some(value => value.includes('YOUR_'))) {
+                    console.error("Firebase config is not set. Please update the `firebaseConfig` object with your project's details.");
+                    loginError.textContent = 'Firebase config is not set. Please check the code and update your details.';
+                    loginError.classList.remove('hidden');
+                    return;
+                }
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        landlordUid = user.uid;
+                        renderDashboard(user);
+                    } else {
+                        renderLogin();
+                    }
+                });
+            } catch (e) {
+                console.error("Error initializing Firebase:", e);
+                loginError.textContent = 'Error initializing Firebase. Please check your config.';
+                loginError.classList.remove('hidden');
+            }
+        }
+        
+        function renderLogin() {
+            loginPage.classList.remove('hidden');
+            dashboardWrapper.classList.add('hidden');
+        }
+
+        async function renderDashboard(user) {
+            loginPage.classList.add('hidden');
+            dashboardWrapper.classList.remove('hidden');
+            showLoading();
+            
+            const userDocRef = doc(db, 'users', user.uid);
+            try {
+                const docSnap = await getDoc(userDocRef);
+                if (docSnap.exists() && docSnap.data().estateId && docSnap.data().role === 'landlord') {
+                    userProfile = { id: docSnap.id, ...docSnap.data() };
+                    estateId = docSnap.data().estateId;
+                    console.log("Landlord logged in. Estate ID:", estateId);
+                    setupDashboardListeners();
+                    renderProfile(userProfile);
+                } else {
+                    console.error("User is not a landlord or is not linked to an estate.");
+                    loginError.textContent = "Access denied. Only landlord users with a valid estateId are allowed. Please ensure your Firestore 'users' collection is set up correctly.";
+                    loginError.classList.remove('hidden');
+                    await signOut(auth); // Log out non-landlord users
+                    hideLoading();
+                }
+            } catch (error) {
+                console.error("Error fetching user data:", error);
+                loginError.textContent = "Error fetching user data. Please ensure your Firestore 'users' collection is set up correctly.";
+                loginError.classList.remove('hidden');
+                await signOut(auth);
+                hideLoading();
+            }
+        }
+        
+        function setupDashboardListeners() {
+            if (!db || !landlordUid || !estateId) return;
+
+            // Get all houses for this landlord
+            const myPropertiesQuery = query(collection(db, 'houses'), where('landlordUid', '==', landlordUid));
+            onSnapshot(myPropertiesQuery, (snapshot) => {
+                myProperties = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderPropertiesTables(myProperties);
+                updateStatCards(myProperties);
+                hideLoading();
+            });
+
+            // Get all potential tenants in the same estate
+            const availableTenantsQuery = query(collection(db, 'users'), where('estateId', '==', estateId), where('role', '==', 'tenant'));
+            onSnapshot(availableTenantsQuery, (snapshot) => {
+                availableTenants = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                updateTenantDropdown(availableTenants);
+            });
+        }
+
+        function updateStatCards(properties) {
+            const container = document.getElementById('at-a-glance');
+            container.innerHTML = ''; // Clear existing cards
+            
+            const total = properties.length;
+            const occupied = properties.filter(p => p.status === 'occupied').length;
+            const vacant = properties.filter(p => p.status === 'vacant').length;
+            const stats = [
+                { id: 'total-properties', title: "Total Properties", value: total, icon: statCards[0].icon },
+                { id: 'occupied-properties', title: "Occupied", value: occupied, icon: statCards[1].icon },
+                { id: 'vacant-properties', title: "Vacant", value: vacant, icon: statCards[2].icon }
+            ];
+
+            stats.forEach(stat => {
+                const card = document.createElement('div');
+                card.dataset.id = stat.id;
+                card.className = "bg-white rounded-xl shadow p-6 flex items-center space-x-4";
+                card.innerHTML = `
+                    <div class="p-3 bg-blue-100 rounded-full text-blue-600">${stat.icon}</div>
+                    <div>
+                        <p class="text-gray-500 text-sm">${stat.title}</p>
+                        <h3 class="text-2xl font-bold text-gray-800" id="${stat.id}-value">${stat.value}</h3>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        function renderPropertiesTables(properties) {
+            const tableBody = properties.map(property => {
+                const statusColor = { 'vacant': 'bg-red-100 text-red-800', 'occupied': 'bg-green-100 text-green-800', 'pending': 'bg-yellow-100 text-yellow-800'}[property.status] || 'bg-gray-100 text-gray-800';
+                const tenantName = (property.tenantUid && availableTenants.find(t => t.id === property.tenantUid))?.fullName || 'N/A';
+                const actionButton = property.status === 'vacant' 
+                    ? `<button class="text-blue-600 hover:text-blue-900 transition-colors link-tenant-button" data-house-id="${property.id}">Link Tenant</button>`
+                    : 'N/A';
+                
+                return `
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${property.address}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${tenantName}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${property.tenantUid || 'N/A'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor}">
+                                ${property.status}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            ${actionButton}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            const tableHTML = `
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Address</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tenant Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tenant ID</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        ${tableBody}
+                    </tbody>
+                </table>
+            `;
+            document.getElementById('properties-table-container').innerHTML = tableHTML;
+            document.getElementById('my-properties-table-container').innerHTML = tableHTML;
+
+            // Re-attach event listeners for dynamic buttons
+            document.querySelectorAll('.link-tenant-button').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    selectedPropertyIdToLinkTenant = e.target.dataset.houseId;
+                    linkTenantModal.classList.remove('hidden');
+                });
+            });
+        }
+        
+        function updateTenantDropdown(tenants) {
+            const tenantSelect = document.getElementById('tenantSelect');
+            const vacantTenants = tenants.filter(tenant => !myProperties.some(prop => prop.tenantUid === tenant.id));
+            
+            tenantSelect.innerHTML = `<option value="">Select a tenant</option>` + vacantTenants.map(t => `<option value="${t.id}">${t.fullName}</option>`).join('');
+        }
+
+        function renderProfile(user) {
+            document.getElementById('profileFullName').value = user.fullName;
+            document.getElementById('profileEmail').value = user.email;
+        }
+
+        // Event Listeners
+        window.onload = function() {
+            initFirebase();
+            document.querySelector('a[href="#overview"]').classList.add('nav-link-active');
+        };
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                loginError.classList.add('hidden');
+            } catch (error) {
+                loginError.textContent = 'Login failed. Please check your credentials.';
+                loginError.classList.remove('hidden');
+                console.error("Login Error:", error);
+            }
+        });
+
+        logoutButton.addEventListener('click', async () => {
+            try {
+                await signOut(auth);
+            } catch (error) {
+                console.error("Logout Error:", error);
+            }
+        });
+
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        });
+
+        overlay.addEventListener('click', () => {
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('hidden');
+        });
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetId = e.currentTarget.getAttribute('href').substring(1);
+                
+                contentSections.forEach(section => {
+                    section.classList.add('hidden');
+                });
+                
+                const targetSection = document.getElementById(targetId);
+                if (targetSection) {
+                    targetSection.classList.remove('hidden');
+                }
+
+                navLinks.forEach(nav => nav.classList.remove('nav-link-active'));
+                e.currentTarget.classList.add('nav-link-active');
+
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            });
+        });
+
+        // Add Property Modal
+        addPropertyButton.addEventListener('click', () => {
+            addPropertyModal.classList.remove('hidden');
+        });
+
+        closePropertyModalButton.addEventListener('click', () => {
+            addPropertyModal.classList.add('hidden');
+            addPropertyForm.reset();
+            modalMessageProperty.classList.add('hidden');
+        });
+
+        addPropertyForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const address = document.getElementById('propertyAddress').value;
+            const submitButton = document.getElementById('add-property-submit');
+
+            submitButton.disabled = true;
+            submitButton.textContent = 'Adding...';
+            modalMessageProperty.classList.add('hidden');
+
+            try {
+                const propertyData = {
+                    address: address,
+                    landlordUid: landlordUid,
+                    estateId: estateId,
+                    tenantUid: null,
+                    status: 'vacant', // It's vacant until a tenant is assigned
+                    createdAt: new Date(),
+                };
+                await addDoc(collection(db, 'houses'), propertyData);
+
+                modalMessageProperty.textContent = 'Property added successfully!';
+                modalMessageProperty.classList.remove('hidden', 'bg-red-100');
+                modalMessageProperty.classList.add('bg-green-100', 'text-green-700');
+                addPropertyForm.reset();
+                setTimeout(() => { addPropertyModal.classList.add('hidden'); modalMessageProperty.classList.add('hidden'); }, 2000);
+            } catch (error) {
+                console.error("Error adding property:", error);
+                modalMessageProperty.textContent = `Error: ${error.message}`;
+                modalMessageProperty.classList.remove('hidden', 'bg-green-100');
+                modalMessageProperty.classList.add('bg-red-100', 'text-red-700');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Add Property';
+            }
+        });
+
+        // Link Tenant Modal
+        closeLinkTenantModalButton.addEventListener('click', () => {
+            linkTenantModal.classList.add('hidden');
+            linkTenantForm.reset();
+            modalMessageLinkTenant.classList.add('hidden');
+            selectedPropertyIdToLinkTenant = null;
+        });
+
+        linkTenantForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const tenantId = document.getElementById('tenantSelect').value;
+            const submitButton = document.getElementById('link-tenant-submit');
+
+            if (!selectedPropertyIdToLinkTenant) {
+                modalMessageLinkTenant.textContent = 'No property selected to link a tenant.';
+                modalMessageLinkTenant.classList.remove('hidden');
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitButton.textContent = 'Linking...';
+            modalMessageLinkTenant.classList.add('hidden');
+
+            try {
+                const houseDocRef = doc(db, 'houses', selectedPropertyIdToLinkTenant);
+                await updateDoc(houseDocRef, {
+                    tenantUid: tenantId,
+                    status: 'occupied'
+                });
+
+                modalMessageLinkTenant.textContent = 'Tenant linked successfully!';
+                modalMessageLinkTenant.classList.remove('hidden', 'bg-red-100');
+                modalMessageLinkTenant.classList.add('bg-green-100', 'text-green-700');
+                linkTenantForm.reset();
+                setTimeout(() => { linkTenantModal.classList.add('hidden'); modalMessageLinkTenant.classList.add('hidden'); }, 2000);
+            } catch (error) {
+                console.error("Error linking tenant:", error);
+                modalMessageLinkTenant.textContent = `Error: ${error.message}`;
+                modalMessageLinkTenant.classList.remove('hidden', 'bg-green-100');
+                modalMessageLinkTenant.classList.add('bg-red-100', 'text-red-700');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Link Tenant';
+            }
+        });
+
+        // Profile Form
+        profileForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fullName = document.getElementById('profileFullName').value;
+            const submitButton = document.getElementById('profile-submit');
+            
+            submitButton.disabled = true;
+            submitButton.textContent = 'Updating...';
+            profileMessage.classList.add('hidden');
+
+            try {
+                const userDocRef = doc(db, 'users', landlordUid);
+                await updateDoc(userDocRef, { fullName: fullName });
+                
+                profileMessage.textContent = 'Profile updated successfully!';
+                profileMessage.classList.remove('hidden', 'bg-red-100');
+                profileMessage.classList.add('bg-green-100', 'text-green-700');
+                
+            } catch (error) {
+                console.error("Error updating profile:", error);
+                profileMessage.textContent = `Error: ${error.message}`;
+                profileMessage.classList.remove('hidden', 'bg-green-100');
+                profileMessage.classList.add('bg-red-100', 'text-red-700');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Update Profile';
+            }
+        });
+    </script>
+</body>
+</html>
